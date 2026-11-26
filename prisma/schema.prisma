@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model WorkspaceState {
+  id             String       @id @default(cuid())
+  organizationId String       @unique
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  revision       Int          @default(1)
+  payload        Json
+  updatedAt      DateTime     @updatedAt
+}
+
+model User {
+  id                         String              @id @default(cuid())
+  email                      String              @unique
+  name                       String
+  passwordHash               String
+  organizationId             String
+  organization               Organization        @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  role                       String              @default("member")
+  createdAt                  DateTime            @default(now())
+  updatedAt                  DateTime            @updatedAt
+  sentInvitations            Invitation[]        @relation("InvitationSender")
+  activityEvents             ActivityEvent[]
+  projectMemberships         ProjectMembership[] @relation("ProjectMember")
+  assignedProjectMemberships ProjectMembership[] @relation("ProjectAssigner")
+}
+
+model Organization {
+  id                 String              @id @default(cuid())
+  name               String
+  createdAt          DateTime            @default(now())
+  users              User[]
+  workspaceState     WorkspaceState?
+  invitations        Invitation[]
+  activityEvents     ActivityEvent[]
+  projectMemberships ProjectMembership[]
+}
+
+model Invitation {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  tokenHash      String       @unique
+  role           String       @default("member")
+  invitedById    String
+  invitedBy      User         @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Cascade)
+  expiresAt      DateTime
+  acceptedAt     DateTime?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, email, acceptedAt])
+}
+
+model ActivityEvent {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId      String?
+  entityType     String
+  entityId       String
+  entityName     String
+  action         String
+  details        Json?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, projectId, createdAt])
+}
+
+model ProjectMembership {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId      String
+  userId         String
+  user           User         @relation("ProjectMember", fields: [userId], references: [id], onDelete: Cascade)
+  assignedById   String
+  assignedBy     User         @relation("ProjectAssigner", fields: [assignedById], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now())
+
+  @@unique([organizationId, projectId, userId])
+  @@index([organizationId, userId])
+  @@index([organizationId, projectId])
+}
