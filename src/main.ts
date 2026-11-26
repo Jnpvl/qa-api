@@ -5,7 +5,10 @@ import { NestFactory } from "@nestjs/core"
 import { AppModule } from "./app.module"
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule)
+  const app = await NestFactory.create(AppModule, { bodyParser: false })
+  const express = require("express")
+  app.use(express.json({ limit: "10mb" }))
+  app.use(express.urlencoded({ extended: true, limit: "10mb" }))
   app.enableCors({
     origin: (process.env.CORS_ORIGIN ?? "http://localhost:3000").split(",").map((item) => item.trim()),
     methods: ["GET", "POST", "PUT", "OPTIONS"],
