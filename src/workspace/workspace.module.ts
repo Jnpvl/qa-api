@@ -6,10 +6,33 @@ import { ActivityController } from "../activity/activity.controller"
 import { ActivityModule } from "../activity/activity.module"
 import { ProjectMembersController } from "../projects/project-members.controller"
 import { ProjectAccessService } from "../projects/project-access.service"
+import { ProjectDefectsController } from "../projects/project-defects.controller"
+import { ProjectDefectsService } from "../projects/project-defects.service"
+import { ProjectCasesController } from "../projects/project-cases.controller"
+import { ProjectCasesService } from "../projects/project-cases.service"
+import { ProjectRunsController } from "../projects/project-runs.controller"
+import { ProjectRunsService } from "../projects/project-runs.service"
+import { ProjectDashboardController } from "../projects/project-dashboard.controller"
+import { ProjectDashboardService } from "../projects/project-dashboard.service"
 
 @Module({
-  controllers: [WorkspaceController, ActivityController, ProjectMembersController],
+  controllers: [
+    WorkspaceController,
+    ActivityController,
+    ProjectMembersController,
+    ProjectDefectsController,
+    ProjectCasesController,
+    ProjectRunsController,
+    ProjectDashboardController,
+  ],
   imports: [AuthModule, ActivityModule],
-  providers: [WorkspaceService, ProjectAccessService],
+  providers: [
+    WorkspaceService,
+    ProjectAccessService,
+    ProjectDefectsService,
+    ProjectCasesService,
+    ProjectRunsService,
+    ProjectDashboardService,
+  ],
 })
 export class WorkspaceModule {}

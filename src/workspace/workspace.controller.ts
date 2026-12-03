@@ -1,8 +1,8 @@
-import { Body, Controller, Get, Post, Put, Req, UseGuards } from "@nestjs/common"
+import { Body, Controller, Get, Post, Put, Query, Req, UseGuards } from "@nestjs/common"
 import type { Request } from "express"
 import { AuthGuard } from "../auth/auth.guard"
 import type { AuthenticatedUser } from "../auth/auth.types"
-import { WorkspaceService } from "./workspace.service"
+import { WorkspaceService, type WorkspaceReadMode } from "./workspace.service"
 
 @Controller("api/v1/workspace")
 @UseGuards(AuthGuard)
@@ -10,8 +10,12 @@ export class WorkspaceController {
   constructor(private readonly workspace: WorkspaceService) {}
 
   @Get()
-  read(@Req() request: Request & { user?: AuthenticatedUser }) {
-    return this.workspace.read(request.user!)
+  read(
+    @Req() request: Request & { user?: AuthenticatedUser },
+    @Query("mode") mode?: string,
+  ) {
+    const normalized: WorkspaceReadMode = mode === "full" ? "full" : "shell"
+    return this.workspace.read(request.user!, normalized)
   }
 
   @Post("import")

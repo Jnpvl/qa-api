@@ -23,6 +23,13 @@ El recurso `/api/v1/workspace` conserva el estado completo que genera el fronten
 
 Los usuarios, organizaciones e invitaciones son entidades relacionales. El contenido QA sigue guardándose como un documento JSON por organización; la revisión detecta escrituras concurrentes, aunque la edición simultánea de campos distintos todavía no se fusiona.
 
+### Lecturas ligeras (paginación por recurso)
+
+Siguen leyendo el JSON org-scoped; el front de Casos y Defectos ya pagina contra estos endpoints.
+
+- `GET /api/v1/projects/:projectId/defects?page=1&pageSize=50&status=abierto` → `{ items, total, page, pageSize, pageCount }`
+- `GET /api/v1/projects/:projectId/cases?page=1&pageSize=50&suiteId&sprintId&status&priority&execution&tag&q&lastResult&sort&dir` → `{ items, total, page, pageSize, pageCount, progress }`. Cada ítem incluye `lastResult` (`status`, `at`, `runId`) o `null`. `progress` cuenta passed/failed/blocked/skipped/none sobre el filtro actual sin `lastResult`. `pageSize` se limita a 1…200.
+
 ## Configuración de autenticación
 
 Configura `DATABASE_URL`, `PORT`, `CORS_ORIGIN` y `AUTH_JWT_SECRET`. Genera un secreto aleatorio de al menos 32 caracteres para cada entorno y no lo incluyas en Git.
