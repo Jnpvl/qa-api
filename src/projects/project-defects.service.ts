@@ -102,7 +102,12 @@ export class ProjectDefectsService {
       if (defects.some((row) => String(row.id ?? "") === id)) {
         throw new BadRequestException("Ya existe un defecto con ese id.")
       }
-      const next = { ...item, projectId }
+      const status = String(item.status ?? "abierto")
+      const resolvedAt =
+        status === "resuelto"
+          ? String(item.resolvedAt ?? "").trim() || new Date().toISOString()
+          : item.resolvedAt ?? null
+      const next = { ...item, projectId, resolvedAt }
       payload.defects = ensureDefectNumbers([...defects, next])
       return payload.defects.find((row) => String(row.id ?? "") === id) ?? next
     })
@@ -118,6 +123,7 @@ export class ProjectDefectsService {
   ) {
     const patch = body?.item && typeof body.item === "object" ? (body.item as Record<string, unknown>) : body
     if (!patch || typeof patch !== "object") throw new BadRequestException("Falta el defecto.")
+    const reopen = body?.reopen === true || patch.reopen === true
 
     const saved = await mutateWorkspacePayload(this.prisma, user, projectId, expectedRevision, (payload) => {
       const defects = asRows(payload.defects)
@@ -125,11 +131,37 @@ export class ProjectDefectsService {
         (row) => String(row.id ?? "") === defectId && String(row.projectId ?? "") === projectId,
       )
       if (index < 0) throw new NotFoundException("No encontramos ese defecto.")
+      const existing = defects[index]
+      const previousStatus = String(existing.status ?? "")
+      let nextStatus =
+        patch.status !== undefined ? String(patch.status ?? "") : previousStatus
+      if (reopen) {
+        if (previousStatus !== "resuelto") {
+          throw new BadRequestException("Solo se puede reabrir un defecto resuelto.")
+        }
+        if (!nextStatus || nextStatus === "resuelto") nextStatus = "abierto"
+      } else if (previousStatus === "resuelto" && patch.status !== undefined && nextStatus !== "resuelto") {
+        throw new BadRequestException("Un defecto resuelto no puede cambiar de estatus.")
+      }
+      let resolvedAt: string | null =
+        existing.resolvedAt != null && String(existing.resolvedAt).trim()
+          ? String(existing.resolvedAt)
+          : null
+      if (reopen) {
+        resolvedAt = null
+      } else if (previousStatus !== "resuelto" && nextStatus === "resuelto") {
+        resolvedAt = new Date().toISOString()
+      } else if (nextStatus === "resuelto" && !resolvedAt) {
+        resolvedAt = new Date().toISOString()
+      }
+      const { reopen: _reopenFlag, ...safePatch } = patch
       const next = {
-        ...defects[index],
-        ...patch,
+        ...existing,
+        ...safePatch,
         id: defectId,
         projectId,
+        status: nextStatus,
+        resolvedAt,
       }
       defects[index] = next
       payload.defects = ensureDefectNumbers(defects)

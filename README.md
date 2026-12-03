@@ -30,6 +30,18 @@ Siguen leyendo el JSON org-scoped; el front de Casos y Defectos ya pagina contra
 - `GET /api/v1/projects/:projectId/defects?page=1&pageSize=50&status=abierto` → `{ items, total, page, pageSize, pageCount }`
 - `GET /api/v1/projects/:projectId/cases?page=1&pageSize=50&suiteId&sprintId&status&priority&execution&tag&q&lastResult&sort&dir` → `{ items, total, page, pageSize, pageCount, progress }`. Cada ítem incluye `lastResult` (`status`, `at`, `runId`) o `null`. `progress` cuenta passed/failed/blocked/skipped/none sobre el filtro actual sin `lastResult`. `pageSize` se limita a 1…200.
 
+### Azure DevOps (PAT + sync de requisitos)
+
+El PAT se guarda cifrado (AES-256-GCM con clave derivada de `AUTH_JWT_SECRET`) en `ProjectAzureCredential`; nunca viaja de vuelta en claro. La URL base sigue en el JSON del proyecto (`azureBaseUrl`).
+
+- `GET /api/v1/projects/:projectId/azure` → `{ hasPat, azureBaseUrl, lastSyncAt, lastSyncSummary, patScopesHint }`
+- `PUT /api/v1/projects/:projectId/azure/pat` → body `{ pat }` o `{ clearPat: true }`
+- `POST /api/v1/projects/:projectId/azure/sync/requirements` → importa/actualiza requisitos desde work items (User Story / PBI / Requirement / Feature / Epic). Respuesta: `{ imported, updated, unchanged, linkedCases, linkedDefects, fetched, items, revision }`
+
+**Alcance del PAT requerido:** Work Items Read (`vso.work`).
+
+Los defectos resueltos siguen bloqueados al cambiar estatus salvo `PATCH .../defects/:id` con `{ reopen: true }` (limpia `resolvedAt` y permite un estatus distinto de `resuelto`, por defecto `abierto`).
+
 ## Configuración de autenticación
 
-Configura `DATABASE_URL`, `PORT`, `CORS_ORIGIN` y `AUTH_JWT_SECRET`. Genera un secreto aleatorio de al menos 32 caracteres para cada entorno y no lo incluyas en Git.
+Configura `DATABASE_URL`, `PORT`, `CORS_ORIGIN` y `AUTH_JWT_SECRET`. Genera un secreto aleatorio de al menos 32 caracteres para cada entorno y no lo incluyas en Git. `AUTH_JWT_SECRET` también cifra los PAT de Azure.

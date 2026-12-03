@@ -33,14 +33,15 @@ model User {
 }
 
 model Organization {
-  id                 String              @id @default(cuid())
-  name               String
-  createdAt          DateTime            @default(now())
-  users              User[]
-  workspaceState     WorkspaceState?
-  invitations        Invitation[]
-  activityEvents     ActivityEvent[]
-  projectMemberships ProjectMembership[]
+  id                   String                   @id @default(cuid())
+  name                 String
+  createdAt            DateTime                 @default(now())
+  users                User[]
+  workspaceState       WorkspaceState?
+  invitations          Invitation[]
+  activityEvents       ActivityEvent[]
+  projectMemberships   ProjectMembership[]
+  azureCredentials     ProjectAzureCredential[]
 }
 
 model Invitation {
@@ -91,4 +92,22 @@ model ProjectMembership {
   @@unique([organizationId, projectId, userId])
   @@index([organizationId, userId])
   @@index([organizationId, projectId])
+}
+
+/** Encrypted Azure DevOps PAT per project. Never returned to clients in plaintext. */
+model ProjectAzureCredential {
+  id              String    @id @default(cuid())
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId       String
+  patCiphertext   String
+  patIv           String
+  patTag          String
+  lastSyncAt      DateTime?
+  lastSyncSummary Json?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([organizationId, projectId])
+  @@index([organizationId])
 }

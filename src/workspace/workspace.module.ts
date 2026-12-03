@@ -14,6 +14,8 @@ import { ProjectRunsController } from "../projects/project-runs.controller"
 import { ProjectRunsService } from "../projects/project-runs.service"
 import { ProjectDashboardController } from "../projects/project-dashboard.controller"
 import { ProjectDashboardService } from "../projects/project-dashboard.service"
+import { ProjectAzureController } from "../projects/project-azure.controller"
+import { ProjectAzureService } from "../projects/project-azure.service"
 
 @Module({
   controllers: [
@@ -24,6 +26,7 @@ import { ProjectDashboardService } from "../projects/project-dashboard.service"
     ProjectCasesController,
     ProjectRunsController,
     ProjectDashboardController,
+    ProjectAzureController,
   ],
   imports: [AuthModule, ActivityModule],
   providers: [
@@ -33,6 +36,7 @@ import { ProjectDashboardService } from "../projects/project-dashboard.service"
     ProjectCasesService,
     ProjectRunsService,
     ProjectDashboardService,
+    ProjectAzureService,
   ],
 })
 export class WorkspaceModule {}
